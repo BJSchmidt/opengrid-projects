@@ -1,4 +1,4 @@
-/* 
+/*
 Licensed Creative Commons Attribution 4.0 International
 
 Created by mitufy. https://github.com/mitufy
@@ -417,15 +417,21 @@ module openconnect_slot(slot_type = "slot", slot_cfg = [], add_nubs = "Left", sl
   }
 }
 
-module openconnect_slot_grid(slot_cfg = [], slot_type = "slot", horizontal_grids = 1, vertical_grids = 1, slot_slide_direction = "Up", slot_position = "All", slot_lock_distribution = "None", slot_lock_side = "Left", slot_entryramp_flip = false, excess_thickness = EPS, vase_overhang_angle = 45, except_slot_pos = [], chamfer = 0, rounding = 0, limit_region = [], anchor = BOTTOM, spin = 0, orient = UP) {
+module openconnect_slot_grid(slot_cfg = [], slot_type = "slot", horizontal_grids = 1, vertical_grids = 1, slot_slide_direction = "Up", slot_support = false, slot_position = "All", slot_lock_distribution = "None", slot_lock_side = "Left", slot_entryramp_flip = false, excess_thickness = EPS, vase_overhang_angle = 45, except_slot_pos = [], chamfer = 0, rounding = 0, limit_region = [], anchor = BOTTOM, spin = 0, orient = UP) {
   cfg = struct_merge(ocslot_cfg(), slot_cfg);
   // Slot dimensions needed for grid sizing/placement
   ocslot_total_height = struct_val(cfg, "total_height");
   ocslot_footprint = struct_val(cfg, "footprint");
+
+  // Slot Support Edge Connector Tooth
+  module ec_tooth() rot([0, 0, -90]) trapezoid(h=.5, w1=3, w2=0);
+  module ec_bottom_tooth() rot([0, 0, -90]) trapezoid(h=3, w1=1, w2=0);
+
   attachable(anchor, spin, orient, size=[horizontal_grids * OG_TILE_SIZE, vertical_grids * OG_TILE_SIZE, ocslot_total_height]) {
     grid_slot_spin = slot_slide_direction == "Left" ? -90 : slot_slide_direction == "Right" ? 90 : slot_slide_direction == "Down" ? 180 : 0;
     grid_slot_flip = slot_slide_direction == "Right" || slot_slide_direction == "Down" ? !slot_entryramp_flip : slot_entryramp_flip;
-    tag_scope() down(ocslot_total_height / 2) intersect() {
+    tag_scope() down(ocslot_total_height / 2) diff() {
+      intersect() {
           cuboid([horizontal_grids * OG_TILE_SIZE, vertical_grids * OG_TILE_SIZE, ocslot_total_height + excess_thickness], edges="Z", chamfer=chamfer, rounding=rounding, anchor=BOTTOM) {
             for (i = [0:horizontal_grids - 1])
               for (j = [0:vertical_grids - 1]) {
@@ -440,6 +446,54 @@ module openconnect_slot_grid(slot_cfg = [], slot_type = "slot", horizontal_grids
               }
           }
         }
+      // Slot Support Body
+      if (slot_support) for (i = [0:horizontal_grids - 1])
+        for (j = [0:vertical_grids - 1]) {
+          x_offset = -(horizontal_grids - i * 2 - 1) * OG_TILE_SIZE / 2;
+          y_offset = (vertical_grids - j * 2 - 1) * OG_TILE_SIZE / 2;
+          if (is_grid_pos_described(i, j, horizontal_grids, vertical_grids, slot_position, except_slot_pos))
+            right(x_offset) back(y_offset)
+                up(2.7-.6) fwd(2.8) right(.1)
+                tag("remove") linear_extrude(1) {
+                    // Main Support Body
+                    fwd(-.2) rect([14, 20], chamfer = [3.6, 3.6, 3.6, 3.6]);
+
+                    // Support Edge Connectors
+                        // Right Side
+                        right(7.1) {
+                            fwd (4) ec_tooth();
+                            fwd (-5) ec_tooth();
+                        }
+
+                        // Left Side
+                        fwd(-5.3) left(7.1) {
+                            rot(180) ec_tooth();
+                        }
+
+                        // Top Left chamfer
+                        //fwd(-8.5) left(5.6) {
+                        //       rot(-225) ec_tooth();
+                        //}
+
+                        // Bottom
+                        fwd(10.2) left(5.5) {
+                            rot(-90) {
+                                fwd(-9) ec_bottom_tooth();
+                                fwd(-2) ec_bottom_tooth();
+                            }
+                        }
+                        // Top
+                        fwd(-10.4) right(2) {
+                            rot(90) {
+                                ec_tooth();
+                                fwd(-4) {
+                                    ec_tooth();
+                                }
+                            }
+                        }
+                    }
+        }
+      }
     children();
   }
 }
