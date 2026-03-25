@@ -453,10 +453,10 @@ module openconnect_slot_grid(slot_cfg = [], slot_type = "slot", horizontal_grids
           y_offset = (vertical_grids - j * 2 - 1) * OG_TILE_SIZE / 2;
           if (is_grid_pos_described(i, j, horizontal_grids, vertical_grids, slot_position, except_slot_pos))
             right(x_offset) back(y_offset)
-                up(2.7-.6) fwd(2.8) right(.1)
+                up(2.7-.8) fwd(2.8) right(.1)
                 tag("remove") linear_extrude(1) {
                     // Main Support Body
-                    fwd(-.2) rect([14, 20], chamfer = [3.6, 3.6, 3.6, 3.6]);
+                    fwd(-.2) rect([14, 20], chamfer = [3.6, 3.6, .6, .6]);
 
                     // Support Edge Connectors
                         // Right Side
@@ -478,8 +478,11 @@ module openconnect_slot_grid(slot_cfg = [], slot_type = "slot", horizontal_grids
                         // Bottom
                         fwd(10.2) left(5.5) {
                             rot(-90) {
+                                fwd(-12) ec_bottom_tooth();
                                 fwd(-9) ec_bottom_tooth();
+                                fwd(-5.5) ec_bottom_tooth();
                                 fwd(-2) ec_bottom_tooth();
+                                fwd(1) ec_bottom_tooth();
                             }
                         }
                         // Top
